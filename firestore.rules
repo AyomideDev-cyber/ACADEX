@@ -1,0 +1,148 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isSuperAdmin() {
+      return isAuthenticated() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'super_admin';
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['super_admin', 'admin'];
+    }
+
+    function isLecturer() {
+      return isAuthenticated() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'lecturer';
+    }
+
+    function isStudent() {
+      return isAuthenticated() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'student';
+    }
+
+    function isParent() {
+      return isAuthenticated() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'parent';
+    }
+
+    function belongsToUser(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function userHasAccess(userId) {
+      return isSuperAdmin() || isAdmin() || belongsToUser(userId);
+    }
+
+    // Users collection - only admins and own users can read/write
+    match /users/{userId} {
+      allow read: if isAdmin() || belongsToUser(userId);
+      allow create: if isSuperAdmin() || (isAdmin() && request.resource.data.role in ['lecturer', 'student', 'parent']);
+      allow update: if isSuperAdmin() || (isAdmin() && belongsToUser(userId)) || belongsToUser(userId);
+      allow delete: if isSuperAdmin();
+    }
+
+    // Students collection
+    match /students/{studentId} {
+      allow read: if isAdmin() || (isStudent() && belongsToUser(resource.data.userId)) || isLecturer();
+      allow create: if isAdmin() || isStudent();
+      allow update: if isAdmin() || (isStudent() && belongsToUser(resource.data.userId));
+      allow delete: if isSuperAdmin();
+    }
+
+    // Lecturers collection
+    match /lecturers/{lecturerId} {
+      allow read: if isAdmin() || (isLecturer() && belongsToUser(resource.data.userId)) || isStudent();
+      allow create: if isAdmin() || isLecturer();
+      allow update: if isAdmin() || (isLecturer() && belongsToUser(resource.data.userId));
+      allow delete: if isSuperAdmin();
+    }
+
+    // Courses collection
+    match /courses/{courseId} {
+      allow read: if isAdmin() || isLecturer() || isStudent();
+      allow create: if isAdmin();
+      allow update: if isAdmin() || (isLecturer() && resource.data.lecturer == request.auth.uid);
+      allow delete: if isAdmin();
+    }
+
+    // Results collection
+    match /results/{resultId} {
+      allow read: if isAdmin() || (isStudent() && belongsToUser(get(/databases/$(database)/documents/students/$(resource.data.studentId)).data.userId)) || (isLecturer() && resource.data.lecturerId == request.auth.uid);
+      allow create: if isLecturer() || isAdmin();
+      allow update: if isAdmin() || (isLecturer() && resource.data.lecturerId == request.auth.uid);
+      allow delete: if isSuperAdmin();
+    }
+
+    // Attendance collection
+    match /attendance/{attendanceId} {
+      allow read: if isAdmin() || (isStudent() && belongsToUser(get(/databases/$(database)/documents/students/$(resource.data.studentId)).data.userId)) || (isLecturer() && resource.data.lecturerId == request.auth.uid);
+      allow create: if isLecturer() || isAdmin();
+      allow update: if isLecturer() || isAdmin();
+      allow delete: if isSuperAdmin();
+    }
+
+    // Payments collection
+    match /payments/{paymentId} {
+      allow read: if isAdmin() || (isStudent() && resource.data.studentId == request.auth.uid);
+      allow create: if isStudent() || isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isSuperAdmin();
+    }
+
+    // Announcements collection
+    match /announcements/{announcementId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin();
+      allow update: if isAdmin() && belongsToUser(resource.data.postedBy);
+      allow delete: if isSuperAdmin();
+    }
+
+    // Notifications collection
+    match /notifications/{notificationId} {
+      allow read: if belongsToUser(resource.data.userId);
+      allow create: if isAdmin() || isLecturer();
+      allow update: if belongsToUser(resource.data.userId);
+      allow delete: if belongsToUser(resource.data.userId) || isAdmin();
+    }
+
+    // Departments collection
+    match /departments/{departmentId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isSuperAdmin();
+    }
+
+    // Faculties collection
+    match /faculties/{facultyId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isSuperAdmin();
+    }
+
+    // Semesters collection
+    match /semesters/{semesterId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isSuperAdmin();
+    }
+
+    // Sessions collection
+    match /sessions/{sessionId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isSuperAdmin();
+    }
+
+    // Storage for files
+    match /{document=**} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() && request.auth.uid == request.resource.metadata.owner;
+    }
+  }
+}

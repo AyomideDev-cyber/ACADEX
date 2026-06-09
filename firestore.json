@@ -1,0 +1,6 @@
+{
+  "projectId": "YOUR_PROJECT_ID",
+  "databaseName": "(default)",
+  "rules": "firestore.rules",
+  "indexes": "firestore.indexes.json"
+}
