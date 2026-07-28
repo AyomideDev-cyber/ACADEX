@@ -42,18 +42,23 @@ export interface PortalPageConfig {
 
 export const adminNav = [
   { label: 'Dashboard', to: ROUTES.DASHBOARD, icon: LayoutDashboard },
+  { label: 'Students', to: ROUTES.ADMIN_STUDENTS, icon: GraduationCap },
   { label: 'Users', to: ROUTES.ADMIN_USERS, icon: Users },
   { label: 'Courses', to: ROUTES.ADMIN_COURSES, icon: BookOpen },
   { label: 'Departments', to: ROUTES.ADMIN_DEPARTMENTS, icon: Building2 },
   { label: 'Faculties', to: ROUTES.ADMIN_FACULTIES, icon: School },
   { label: 'Results', to: ROUTES.ADMIN_RESULTS, icon: ClipboardList },
   { label: 'Payments', to: ROUTES.ADMIN_PAYMENTS, icon: CreditCard },
+  { label: 'Invoices', to: ROUTES.ADMIN_INVOICES, icon: FileCheck2 },
+  { label: 'Receipts', to: ROUTES.ADMIN_RECEIPTS, icon: ClipboardCheck },
+  { label: 'Transactions', to: ROUTES.ADMIN_TRANSACTIONS, icon: Landmark },
   { label: 'Announcements', to: ROUTES.ADMIN_ANNOUNCEMENTS, icon: Megaphone },
   { label: 'Semesters', to: ROUTES.ADMIN_SEMESTERS, icon: CalendarDays },
 ];
 
 export const studentNav = [
   { label: 'Dashboard', to: ROUTES.DASHBOARD, icon: LayoutDashboard },
+  { label: 'Pay Fees', to: ROUTES.STUDENT_PAY_FEES, icon: CreditCard },
   { label: 'Courses', to: ROUTES.STUDENT_COURSES, icon: BookOpen },
   { label: 'Results', to: ROUTES.STUDENT_RESULTS, icon: FileCheck2 },
   { label: 'Attendance', to: ROUTES.STUDENT_ATTENDANCE, icon: ClipboardCheck },
@@ -70,6 +75,27 @@ export const lecturerNav = [
 ];
 
 export const adminPages: Record<string, PortalPageConfig> = {
+  students: {
+    title: 'Students',
+    eyebrow: 'Admin',
+    description: 'Manage student records, matric numbers, departments, guardians, levels, and academic status.',
+    icon: GraduationCap,
+    metrics: [
+      { label: 'Total students', value: '1,248', note: 'Active records' },
+      { label: 'New admissions', value: '84', note: 'This term' },
+      { label: 'Pending clearance', value: '31', note: 'Needs admin review' },
+    ],
+    actions: ['Add student', 'Import students', 'Export register'],
+    table: {
+      columns: ['Student', 'Matric No', 'Department', 'Status'],
+      rows: [
+        ['Amina Yusuf', 'ACX/23/0412', 'Computer Science', 'Active'],
+        ['Daniel Okoro', 'ACX/22/0188', 'Accounting', 'Active'],
+        ['Grace Nwankwo', 'ACX/23/0571', 'Mass Communication', 'Pending'],
+        ['Samuel Musa', 'ACX/21/0094', 'Business Admin', 'Active'],
+      ],
+    },
+  },
   users: {
     title: 'User Management',
     eyebrow: 'Admin',
@@ -181,18 +207,81 @@ export const adminPages: Record<string, PortalPageConfig> = {
     description: 'Track school fees, invoices, receipts, and outstanding balances.',
     icon: CreditCard,
     metrics: [
-      { label: 'Collected', value: '₦42.8m', note: 'Current session' },
-      { label: 'Outstanding', value: '₦6.1m', note: '112 students' },
+      { label: 'Collected', value: 'NGN 42.8m', note: 'Current session' },
+      { label: 'Outstanding', value: 'NGN 6.1m', note: '112 students' },
       { label: 'Receipts', value: '914', note: 'Generated' },
     ],
     actions: ['Create invoice', 'Record payment', 'Export report'],
     table: {
       columns: ['Student', 'Reference', 'Amount', 'Status'],
       rows: [
-        ['Amina Yusuf', 'ACX-FEE-1021', '₦85,000', 'Paid'],
-        ['Daniel Okoro', 'ACX-FEE-1022', '₦45,000', 'Partial'],
-        ['Grace Nwankwo', 'ACX-FEE-1023', '₦0', 'Pending'],
-        ['Samuel Musa', 'ACX-FEE-1024', '₦85,000', 'Paid'],
+        ['Amina Yusuf', 'ACX-FEE-1021', 'NGN 85,000', 'Paid'],
+        ['Daniel Okoro', 'ACX-FEE-1022', 'NGN 45,000', 'Partial'],
+        ['Grace Nwankwo', 'ACX-FEE-1023', 'NGN 0', 'Pending'],
+        ['Samuel Musa', 'ACX-FEE-1024', 'NGN 85,000', 'Paid'],
+      ],
+    },
+  },
+  invoices: {
+    title: 'Invoices',
+    eyebrow: 'Finance',
+    description: 'Generate, review, and track student invoices for fees, levies, and services.',
+    icon: FileCheck2,
+    metrics: [
+      { label: 'Open invoices', value: '112', note: 'Awaiting payment' },
+      { label: 'Paid invoices', value: '914', note: 'Current session' },
+      { label: 'Overdue', value: '27', note: 'Follow-up required' },
+    ],
+    actions: ['Create invoice', 'Send reminders', 'Export invoices'],
+    table: {
+      columns: ['Invoice', 'Student', 'Amount', 'Due Date'],
+      rows: [
+        ['INV-2026-1021', 'Amina Yusuf', 'NGN 85,000', 'Paid'],
+        ['INV-2026-1022', 'Daniel Okoro', 'NGN 45,000', '28 Jun 2026'],
+        ['INV-2026-1023', 'Grace Nwankwo', 'NGN 85,000', 'Overdue'],
+        ['INV-2026-1024', 'Samuel Musa', 'NGN 85,000', 'Paid'],
+      ],
+    },
+  },
+  receipts: {
+    title: 'Receipts',
+    eyebrow: 'Finance',
+    description: 'View generated receipts, verify payment references, and reissue student receipts.',
+    icon: ClipboardCheck,
+    metrics: [
+      { label: 'Generated', value: '914', note: 'This session' },
+      { label: 'Verified', value: '901', note: 'Matched transactions' },
+      { label: 'Reissued', value: '13', note: 'Student requests' },
+    ],
+    actions: ['Find receipt', 'Reissue receipt', 'Export receipts'],
+    table: {
+      columns: ['Receipt No', 'Student', 'Amount', 'Method'],
+      rows: [
+        ['RCT-2026-2210', 'Amina Yusuf', 'NGN 85,000', 'Bank transfer'],
+        ['RCT-2026-2211', 'Daniel Okoro', 'NGN 45,000', 'Card'],
+        ['RCT-2026-2212', 'Samuel Musa', 'NGN 85,000', 'Cash deposit'],
+        ['RCT-2026-2213', 'Ifeoma Ali', 'NGN 70,000', 'Bank transfer'],
+      ],
+    },
+  },
+  transactions: {
+    title: 'Transactions',
+    eyebrow: 'Finance',
+    description: 'Monitor all payment attempts, successful collections, failed transactions, and references.',
+    icon: Landmark,
+    metrics: [
+      { label: 'Successful', value: '1,026', note: 'Current session' },
+      { label: 'Failed', value: '18', note: 'Gateway declined' },
+      { label: 'Manual entries', value: '42', note: 'Bursary posted' },
+    ],
+    actions: ['Reconcile', 'Record manual payment', 'Export ledger'],
+    table: {
+      columns: ['Reference', 'Student', 'Amount', 'Status'],
+      rows: [
+        ['TXN-9K21A', 'Amina Yusuf', 'NGN 85,000', 'Successful'],
+        ['TXN-8H17Q', 'Daniel Okoro', 'NGN 45,000', 'Successful'],
+        ['TXN-7P03M', 'Grace Nwankwo', 'NGN 85,000', 'Failed'],
+        ['TXN-6B44C', 'Samuel Musa', 'NGN 85,000', 'Successful'],
       ],
     },
   },
@@ -310,18 +399,18 @@ export const studentPages: Record<string, PortalPageConfig> = {
     description: 'Check fee invoices, receipts, and clearance status.',
     icon: CreditCard,
     metrics: [
-      { label: 'Balance', value: '₦0', note: 'Cleared' },
-      { label: 'Paid', value: '₦85,000', note: 'This session' },
+      { label: 'Balance', value: 'NGN 0', note: 'Cleared' },
+      { label: 'Paid', value: 'NGN 85,000', note: 'This session' },
       { label: 'Receipts', value: '2', note: 'Available' },
     ],
     actions: ['Download receipt', 'View invoice', 'Payment history'],
     table: {
       columns: ['Reference', 'Purpose', 'Amount', 'Status'],
       rows: [
-        ['ACX-FEE-1021', 'School fees', '₦70,000', 'Paid'],
-        ['ACX-DEV-0217', 'Development levy', '₦15,000', 'Paid'],
-        ['ACX-LIB-0308', 'Library fee', '₦0', 'Waived'],
-        ['ACX-MED-0442', 'Medical fee', '₦0', 'Included'],
+        ['ACX-FEE-1021', 'School fees', 'NGN 70,000', 'Paid'],
+        ['ACX-DEV-0217', 'Development levy', 'NGN 15,000', 'Paid'],
+        ['ACX-LIB-0308', 'Library fee', 'NGN 0', 'Waived'],
+        ['ACX-MED-0442', 'Medical fee', 'NGN 0', 'Included'],
       ],
     },
   },

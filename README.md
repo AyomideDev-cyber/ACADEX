@@ -1,4 +1,4 @@
-# Smart School Management Portal
+ # Smart School Management Portal
 
 A production-ready, full-stack school ERP system built with React, Vite, and Firebase.
 
