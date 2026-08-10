@@ -1,4 +1,4 @@
-export type UserRole = 'super_admin' | 'admin' | 'lecturer' | 'student' | 'parent';
+export type UserRole = 'super_admin' | 'admin' | 'lecturer' | 'student';
 export type UserStatus = 'active' | 'suspended' | 'inactive';
 export type Grade = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
 export type PaymentStatus = 'pending' | 'completed' | 'failed' | 'cancelled';
