@@ -1,6 +1,5 @@
-import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { demoStudents } from '@/features/students/data/demoStudents';
 import type { ManagedStudent, RegistrationStatus, StudentFilters } from '@/features/students/types';
 
 const studentsCollection = collection(db, 'students');
@@ -32,23 +31,13 @@ function asStudent(data: Record<string, unknown>, id: string): ManagedStudent {
 }
 
 export async function fetchStudents(): Promise<ManagedStudent[]> {
-  try {
-    const snapshot = await getDocs(query(studentsCollection, orderBy('dateCreated', 'desc')));
-    const students = snapshot.docs.map((studentDoc) => asStudent(studentDoc.data(), studentDoc.id));
-    return students.length > 0 ? students : demoStudents;
-  } catch {
-    return demoStudents;
-  }
+  const snapshot = await getDocs(query(studentsCollection, orderBy('dateCreated', 'desc')));
+  return snapshot.docs.map((studentDoc) => asStudent(studentDoc.data(), studentDoc.id));
 }
 
 export async function fetchStudentById(studentId: string): Promise<ManagedStudent | null> {
-  const demoStudent = demoStudents.find((student) => student.id === studentId);
-  try {
-    const snapshot = await getDoc(doc(db, 'students', studentId));
-    return snapshot.exists() ? asStudent(snapshot.data(), snapshot.id) : demoStudent ?? null;
-  } catch {
-    return demoStudent ?? null;
-  }
+  const snapshot = await getDoc(doc(db, 'students', studentId));
+  return snapshot.exists() ? asStudent(snapshot.data(), snapshot.id) : null;
 }
 
 export function filterStudents(students: ManagedStudent[], filters: StudentFilters) {
@@ -86,6 +75,22 @@ export async function importStudents(students: Omit<ManagedStudent, 'id'>[]) {
       }),
     ),
   );
+}
+
+export async function createStudent(student: Omit<ManagedStudent, 'id'>) {
+  const studentRef = await addDoc(studentsCollection, {
+    ...student,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  return studentRef.id;
+}
+
+export async function updateStudent(studentId: string, student: Partial<Omit<ManagedStudent, 'id'>>) {
+  await updateDoc(doc(db, 'students', studentId), {
+    ...student,
+    updatedAt: serverTimestamp(),
+  });
 }
 
 export async function deleteStudent(studentId: string) {

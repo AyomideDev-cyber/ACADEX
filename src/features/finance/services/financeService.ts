@@ -3,7 +3,6 @@ import { httpsCallable } from 'firebase/functions';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { db, functions, storage } from '@/lib/firebase';
 import type { FeeInvoice, FeeReceipt, FinanceSummary, InvoiceStatus, RemitaTransaction } from '@/features/finance/types';
-import { demoFinanceSummary, demoInvoices, demoReceipts, demoTransactions } from '@/features/finance/data/demoFinanceData';
 
 interface CreateInvoiceInput {
   studentId: string;
@@ -49,46 +48,29 @@ function toInvoice(data: Record<string, unknown>, id: string): FeeInvoice {
 }
 
 export async function fetchInvoices(): Promise<FeeInvoice[]> {
-  try {
-    const snapshot = await getDocs(query(invoicesCollection, orderBy('dateCreated', 'desc')));
-    return snapshot.docs.map((invoiceDoc) => toInvoice(invoiceDoc.data(), invoiceDoc.id));
-  } catch {
-    return demoInvoices;
-  }
+  const snapshot = await getDocs(query(invoicesCollection, orderBy('dateCreated', 'desc')));
+  return snapshot.docs.map((invoiceDoc) => toInvoice(invoiceDoc.data(), invoiceDoc.id));
 }
 
 export async function fetchStudentInvoices(studentId: string): Promise<FeeInvoice[]> {
-  try {
-    const snapshot = await getDocs(query(invoicesCollection, where('studentId', '==', studentId)));
-    const invoices = snapshot.docs.map((invoiceDoc) => toInvoice(invoiceDoc.data(), invoiceDoc.id));
-    return invoices.length > 0 ? invoices : demoInvoices.filter((invoice) => invoice.studentId === studentId);
-  } catch {
-    return demoInvoices.filter((invoice) => invoice.studentId === studentId);
-  }
+  const snapshot = await getDocs(query(invoicesCollection, where('studentId', '==', studentId)));
+  return snapshot.docs.map((invoiceDoc) => toInvoice(invoiceDoc.data(), invoiceDoc.id));
 }
 
 export async function fetchTransactions(): Promise<RemitaTransaction[]> {
-  try {
-    const snapshot = await getDocs(query(transactionsCollection, orderBy('createdAt', 'desc')));
-    return snapshot.docs.map((transactionDoc) => ({
-      id: transactionDoc.id,
-      ...(transactionDoc.data() as Omit<RemitaTransaction, 'id'>),
-    }));
-  } catch {
-    return demoTransactions;
-  }
+  const snapshot = await getDocs(query(transactionsCollection, orderBy('createdAt', 'desc')));
+  return snapshot.docs.map((transactionDoc) => ({
+    id: transactionDoc.id,
+    ...(transactionDoc.data() as Omit<RemitaTransaction, 'id'>),
+  }));
 }
 
 export async function fetchReceipts(): Promise<FeeReceipt[]> {
-  try {
-    const snapshot = await getDocs(query(receiptsCollection, orderBy('paymentDate', 'desc')));
-    return snapshot.docs.map((receiptDoc) => ({
-      id: receiptDoc.id,
-      ...(receiptDoc.data() as Omit<FeeReceipt, 'id'>),
-    }));
-  } catch {
-    return demoReceipts;
-  }
+  const snapshot = await getDocs(query(receiptsCollection, orderBy('paymentDate', 'desc')));
+  return snapshot.docs.map((receiptDoc) => ({
+    id: receiptDoc.id,
+    ...(receiptDoc.data() as Omit<FeeReceipt, 'id'>),
+  }));
 }
 
 export async function createInvoice(input: CreateInvoiceInput): Promise<RemitaInitResponse> {
@@ -131,7 +113,14 @@ export async function markManualPayment(invoice: FeeInvoice): Promise<void> {
 
 export function calculateFinanceSummary(invoices: FeeInvoice[]): FinanceSummary {
   if (invoices.length === 0) {
-    return demoFinanceSummary;
+    return {
+      totalCollected: 0,
+      outstandingBalance: 0,
+      receiptCount: 0,
+      revenueByDepartment: [],
+      revenueByFaculty: [],
+      monthlyTrends: [],
+    };
   }
 
   const totalCollected = invoices.reduce((sum, invoice) => sum + invoice.amountPaid, 0);
@@ -159,7 +148,7 @@ export function calculateFinanceSummary(invoices: FeeInvoice[]): FinanceSummary 
     receiptCount: invoices.filter((invoice) => invoice.status === 'Paid').length,
     revenueByDepartment,
     revenueByFaculty,
-    monthlyTrends: demoFinanceSummary.monthlyTrends,
+    monthlyTrends: [],
   };
 }
 

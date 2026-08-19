@@ -54,6 +54,7 @@ export const adminNav = [
   { label: 'Transactions', to: ROUTES.ADMIN_TRANSACTIONS, icon: Landmark },
   { label: 'Announcements', to: ROUTES.ADMIN_ANNOUNCEMENTS, icon: Megaphone },
   { label: 'Semesters', to: ROUTES.ADMIN_SEMESTERS, icon: CalendarDays },
+  { label: 'Audit Logs', to: ROUTES.ADMIN_AUDIT_LOGS, icon: ClipboardList },
 ];
 
 export const studentNav = [

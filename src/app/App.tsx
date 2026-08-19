@@ -8,18 +8,22 @@ import ForgotPassword from '@/features/auth/pages/ForgotPassword';
 import Login from '@/features/auth/pages/Login';
 import Register from '@/features/auth/pages/Register';
 import { SESSION_TIMEOUT_MS, subscribeToAuthState } from '@/features/auth/services/authService';
+import AuditLogsPage from '@/features/admin/pages/AuditLogsPage';
 import NotFound from '@/features/errors/pages/NotFound';
+import ResourceManagementPage from '@/features/admin/pages/ResourceManagementPage';
+import UsersManagementPage from '@/features/admin/pages/UsersManagementPage';
 import PortalPage from '@/features/portal/pages/PortalPage';
-import { adminPages, homePages, lecturerPages, studentPages } from '@/features/portal/data/portalPages';
+import { homePages, lecturerPages, studentPages } from '@/features/portal/data/portalPages';
 import { useAuthStore } from '@/stores/authStore';
 
 const AdminFinancePage = lazy(() => import('@/features/finance/pages/AdminFinancePage'));
 const Dashboard = lazy(() => import('@/features/dashboard/pages/Dashboard'));
+const StudentsPage = lazy(() => import('@/features/students/pages/StudentsPage'));
+const StudentProfilePage = lazy(() => import('@/features/students/pages/StudentProfilePage'));
 const StudentPayFeesPage = lazy(() => import('@/features/finance/pages/StudentPayFeesPage'));
 
 function App() {
- const { logout, setEmailVerified, setLoading, setUser, user } = useAuthStore();
-const loading = false;
+  const { loading, logout, setEmailVerified, setLoading, setUser, user } = useAuthStore();
   useEffect(() => {
     const unsubscribe = subscribeToAuthState((result) => {
       setUser(result?.user ?? null);
@@ -90,18 +94,20 @@ const loading = false;
           }
         />
         <Route path={ROUTES.ADMIN_HOME} element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><PortalPage role="admin" config={homePages.admin} /></ProtectedRoute>} />
-        <Route path={ROUTES.ADMIN_USERS} element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><PortalPage role="admin" config={adminPages.users} /></ProtectedRoute>} />
-        <Route path={ROUTES.ADMIN_STUDENTS} element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><PortalPage role="admin" config={adminPages.students} /></ProtectedRoute>} />
-        <Route path={ROUTES.ADMIN_COURSES} element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><PortalPage role="admin" config={adminPages.courses} /></ProtectedRoute>} />
-        <Route path={ROUTES.ADMIN_DEPARTMENTS} element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><PortalPage role="admin" config={adminPages.departments} /></ProtectedRoute>} />
-        <Route path={ROUTES.ADMIN_FACULTIES} element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><PortalPage role="admin" config={adminPages.faculties} /></ProtectedRoute>} />
-        <Route path={ROUTES.ADMIN_RESULTS} element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><PortalPage role="admin" config={adminPages.results} /></ProtectedRoute>} />
+        <Route path={ROUTES.ADMIN_USERS} element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><UsersManagementPage /></ProtectedRoute>} />
+        <Route path={ROUTES.ADMIN_STUDENTS} element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><StudentsPage /></ProtectedRoute>} />
+        <Route path={ROUTES.ADMIN_STUDENT_PROFILE} element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><StudentProfilePage /></ProtectedRoute>} />
+        <Route path={ROUTES.ADMIN_COURSES} element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><ResourceManagementPage resource="courses" /></ProtectedRoute>} />
+        <Route path={ROUTES.ADMIN_DEPARTMENTS} element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><ResourceManagementPage resource="departments" /></ProtectedRoute>} />
+        <Route path={ROUTES.ADMIN_FACULTIES} element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><ResourceManagementPage resource="faculties" /></ProtectedRoute>} />
+        <Route path={ROUTES.ADMIN_RESULTS} element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><ResourceManagementPage resource="results" /></ProtectedRoute>} />
         <Route path={ROUTES.ADMIN_PAYMENTS} element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><AdminFinancePage view="payments" /></ProtectedRoute>} />
         <Route path={ROUTES.ADMIN_INVOICES} element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><AdminFinancePage view="invoices" /></ProtectedRoute>} />
         <Route path={ROUTES.ADMIN_RECEIPTS} element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><AdminFinancePage view="receipts" /></ProtectedRoute>} />
         <Route path={ROUTES.ADMIN_TRANSACTIONS} element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><AdminFinancePage view="transactions" /></ProtectedRoute>} />
-        <Route path={ROUTES.ADMIN_ANNOUNCEMENTS} element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><PortalPage role="admin" config={adminPages.announcements} /></ProtectedRoute>} />
-        <Route path={ROUTES.ADMIN_SEMESTERS} element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><PortalPage role="admin" config={adminPages.semesters} /></ProtectedRoute>} />
+        <Route path={ROUTES.ADMIN_ANNOUNCEMENTS} element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><ResourceManagementPage resource="announcements" /></ProtectedRoute>} />
+        <Route path={ROUTES.ADMIN_SEMESTERS} element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><ResourceManagementPage resource="semesters" /></ProtectedRoute>} />
+        <Route path={ROUTES.ADMIN_AUDIT_LOGS} element={<ProtectedRoute allowedRoles={['super_admin']}><AuditLogsPage /></ProtectedRoute>} />
         <Route path={ROUTES.STUDENT_HOME} element={<ProtectedRoute allowedRoles={['student']}><PortalPage role="student" config={homePages.student} /></ProtectedRoute>} />
         <Route path={ROUTES.STUDENT_COURSES} element={<ProtectedRoute allowedRoles={['student']}><PortalPage role="student" config={studentPages.courses} /></ProtectedRoute>} />
         <Route path={ROUTES.STUDENT_RESULTS} element={<ProtectedRoute allowedRoles={['student']}><PortalPage role="student" config={studentPages.results} /></ProtectedRoute>} />

@@ -13,6 +13,7 @@ import {
 } from 'firebase/auth';
 import { addDoc, collection, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
+import { DEMO_ACCOUNTS } from '@/features/auth/data/demoAccounts';
 import type { User, UserRole } from '@/shared/types';
 
 export const SESSION_TIMEOUT_MS = 30 * 60 * 1000;
@@ -85,38 +86,92 @@ function mapFirestoreUser(firebaseUser: FirebaseUser, data: Record<string, unkno
 
 export async function getOrCreateUserProfile(firebaseUser: FirebaseUser): Promise<User> {
   const userRef = doc(db, 'users', firebaseUser.uid);
-  const userSnap = await getDoc(userRef);
+  let userSnap;
+  try {
+    userSnap = await getDoc(userRef);
+  } catch (getErr) {
+    console.warn('Unable to read user profile from Firestore:', getErr);
+  }
 
-  if (!userSnap.exists()) {
+  const demoAccount = DEMO_ACCOUNTS.find(
+    (acc) => acc.email.toLowerCase() === (firebaseUser.email ?? '').toLowerCase(),
+  );
+
+  if (!userSnap || !userSnap.exists()) {
+    const role: UserRole = demoAccount ? demoAccount.role : 'student';
     const newUser = {
       uid: firebaseUser.uid,
       email: firebaseUser.email ?? '',
-      displayName: firebaseUser.displayName ?? firebaseUser.email ?? 'Portal User',
-      role: 'student' satisfies UserRole,
+      displayName: demoAccount ? demoAccount.label : (firebaseUser.displayName ?? firebaseUser.email ?? 'Portal User'),
+      role,
       status: 'active',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
       lastLogin: serverTimestamp(),
     };
-    await setDoc(userRef, newUser);
+    try {
+      await setDoc(userRef, newUser);
+    } catch (setErr) {
+      console.warn('Unable to write user profile to Firestore:', setErr);
+    }
     return mapFirestoreUser(firebaseUser, newUser);
   }
 
-  await updateDoc(userRef, {
-    lastLogin: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  });
+  const existingData = userSnap.data();
 
-  return mapFirestoreUser(firebaseUser, userSnap.data());
+  if (demoAccount && existingData.role !== demoAccount.role) {
+    try {
+      await updateDoc(userRef, {
+        role: demoAccount.role,
+        displayName: demoAccount.label,
+        lastLogin: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } catch (updErr) {
+      console.warn('Unable to update demo account role in Firestore:', updErr);
+    }
+    return mapFirestoreUser(firebaseUser, {
+      ...existingData,
+      role: demoAccount.role,
+      displayName: demoAccount.label,
+    });
+  }
+
+  try {
+    await updateDoc(userRef, {
+      lastLogin: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (updErr) {
+    console.warn('Unable to update lastLogin in Firestore:', updErr);
+  }
+
+  return mapFirestoreUser(firebaseUser, existingData);
 }
 
 export async function loginWithEmailPassword({ email, password, rememberMe }: LoginCredentials): Promise<AuthResult> {
   try {
     await setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
-    const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+
+    let credential;
+    try {
+      credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+    } catch (signInErr) {
+      const demoAccount = DEMO_ACCOUNTS.find(
+        (acc) => acc.email.toLowerCase() === email.trim().toLowerCase() && acc.password === password,
+      );
+      if (demoAccount) {
+        credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
+      } else {
+        throw signInErr;
+      }
+    }
+
     const user = await getOrCreateUserProfile(credential.user);
     await logAuthActivity(credential.user.uid, 'User signed in', `${user.displayName} signed in with email/password.`);
-    return { user, emailVerified: credential.user.emailVerified };
+
+    const isDemo = DEMO_ACCOUNTS.some((acc) => acc.email.toLowerCase() === (credential.user.email ?? '').toLowerCase());
+    return { user, emailVerified: credential.user.emailVerified || isDemo };
   } catch (error) {
     throw new Error(authErrorMessage(error));
   }
@@ -193,9 +248,11 @@ export function subscribeToAuthState(callback: (result: AuthResult | null) => vo
 
       console.log("4. Firestore profile loaded", user);
 
+      const isDemo = DEMO_ACCOUNTS.some((acc) => acc.email.toLowerCase() === (firebaseUser.email ?? '').toLowerCase());
+
       callback({
         user,
-        emailVerified: firebaseUser.emailVerified,
+        emailVerified: firebaseUser.emailVerified || isDemo,
       });
 
       console.log("5. Callback completed");

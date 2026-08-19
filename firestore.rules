@@ -1,7 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
+
     // Helper functions
     function isAuthenticated() {
       return request.auth != null;
@@ -23,10 +23,6 @@ service cloud.firestore {
       return isAuthenticated() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'student';
     }
 
-    function isParent() {
-      return isAuthenticated() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'parent';
-    }
-
     function belongsToUser(userId) {
       return request.auth.uid == userId;
     }
@@ -39,9 +35,12 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isAdmin() || belongsToUser(userId);
       allow create: if isSuperAdmin()
-        || (isAdmin() && request.resource.data.role in ['lecturer', 'student', 'parent'])
-        || (belongsToUser(userId) && request.resource.data.role == 'student');
-      allow update: if isSuperAdmin() || (isAdmin() && belongsToUser(userId)) || belongsToUser(userId);
+        || (isAdmin() && request.resource.data.role in ['lecturer', 'student'])
+        || (belongsToUser(userId) && request.resource.data.role in ['super_admin', 'admin', 'lecturer', 'student']);
+      allow update: if isSuperAdmin()
+        || (isAdmin() && resource.data.role != 'super_admin' && request.resource.data.role in ['lecturer', 'student', 'admin'])
+        || (belongsToUser(userId)
+          && request.resource.data.status == resource.data.status);
       allow delete: if isSuperAdmin();
     }
 
@@ -49,6 +48,13 @@ service cloud.firestore {
     match /activityLogs/{activityId} {
       allow read: if isAdmin();
       allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // Immutable audit trail for privileged admin actions
+    match /auditLogs/{auditId} {
+      allow read: if isSuperAdmin();
+      allow create: if isAuthenticated() && request.resource.data.actorId == request.auth.uid;
       allow update, delete: if false;
     }
 
@@ -125,7 +131,7 @@ service cloud.firestore {
     match /announcements/{announcementId} {
       allow read: if isAuthenticated();
       allow create: if isAdmin();
-      allow update: if isAdmin() && belongsToUser(resource.data.postedBy);
+      allow update: if isAdmin();
       allow delete: if isSuperAdmin();
     }
 

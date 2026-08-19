@@ -24,6 +24,7 @@ export const ROUTES = {
   ADMIN_HOME: '/admin',
   ADMIN_USERS: '/admin/users',
   ADMIN_STUDENTS: '/admin/students',
+  ADMIN_STUDENT_PROFILE: '/admin/students/:studentId',
   ADMIN_COURSES: '/admin/courses',
   ADMIN_DEPARTMENTS: '/admin/departments',
   ADMIN_FACULTIES: '/admin/faculties',
@@ -34,5 +35,6 @@ export const ROUTES = {
   ADMIN_TRANSACTIONS: '/admin/transactions',
   ADMIN_ANNOUNCEMENTS: '/admin/announcements',
   ADMIN_SEMESTERS: '/admin/semesters',
+  ADMIN_AUDIT_LOGS: '/admin/audit-logs',
   NOT_FOUND: '/404',
 } as const;

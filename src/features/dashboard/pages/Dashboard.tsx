@@ -6,7 +6,6 @@ import {
   ClipboardList,
   CreditCard,
   GraduationCap,
-  LogOut,
   ShieldCheck,
   Users,
 } from 'lucide-react';
@@ -18,6 +17,7 @@ import DashboardChart from '@/features/dashboard/components/DashboardChart';
 import MetricCard from '@/features/dashboard/components/MetricCard';
 import QuickActions from '@/features/dashboard/components/QuickActions';
 import { fetchAdminDashboardData, type AdminDashboardData } from '@/features/dashboard/services/dashboardService';
+import PortalLayout from '@/features/portal/components/PortalLayout';
 import { lecturerNav, studentNav } from '@/features/portal/data/portalPages';
 import { useAuthStore } from '@/stores/authStore';
 
@@ -32,17 +32,17 @@ function LegacyStatCard({ stat }: { stat: (typeof studentStats)[number] }) {
   const Icon = stat.icon;
 
   return (
-    <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
+    <section className="rounded-lg border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-medium text-gray-500">{stat.label}</p>
-          <p className="mt-2 text-3xl font-bold text-gray-950">{stat.value}</p>
+          <p className="text-sm font-medium text-gray-500 dark:text-slate-400">{stat.label}</p>
+          <p className="mt-2 text-3xl font-bold text-gray-950 dark:text-white">{stat.value}</p>
         </div>
         <span className={`rounded-lg p-2 ${stat.bg} ${stat.color}`}>
           <Icon size={20} aria-hidden="true" />
         </span>
       </div>
-      <p className="mt-4 text-sm text-gray-500">{stat.delta}</p>
+      <p className="mt-4 text-sm text-gray-500 dark:text-slate-400">{stat.delta}</p>
     </section>
   );
 }
@@ -155,45 +155,9 @@ function AdminDashboard() {
 }
 
 function StudentDashboard() {
-  const { user, logout } = useAuthStore();
-
   return (
-    <div className="min-h-screen bg-slate-50 text-gray-950">
-      <header className="border-b border-gray-200 bg-white px-4 py-4 sm:px-6 lg:px-8">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-medium text-primary-700">Student Portal</p>
-            <h1 className="text-2xl font-bold">Welcome, {user?.displayName}</h1>
-          </div>
-          <button type="button" className="btn btn-secondary gap-2" onClick={logout}>
-            <LogOut size={18} aria-hidden="true" />
-            Logout
-          </button>
-        </div>
-      </header>
-
-      <main className="mx-auto space-y-6 px-4 py-6 sm:px-6 lg:max-w-7xl lg:px-8">
-        <nav className="flex gap-2 overflow-x-auto rounded-lg border border-gray-200 bg-white p-2 shadow-sm">
-          {studentNav.map((item) => {
-            const Icon = item.icon;
-
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${
-                  item.to === ROUTES.DASHBOARD
-                    ? 'bg-primary-50 text-primary-700'
-                    : 'text-gray-600 hover:bg-gray-50 hover:text-gray-950'
-                }`}
-              >
-                <Icon size={18} aria-hidden="true" />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-
+    <PortalLayout title="Student Dashboard" subtitle="Student Portal" navItems={studentNav}>
+      <div className="space-y-6">
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {studentStats.map((stat) => (
             <LegacyStatCard key={stat.label} stat={stat} />
@@ -201,105 +165,69 @@ function StudentDashboard() {
         </section>
 
         <section className="grid gap-6 lg:grid-cols-[1fr_0.8fr]">
-          <div className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
-            <h2 className="text-lg font-bold">Today</h2>
+          <div className="rounded-lg border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+            <h2 className="text-lg font-bold text-gray-950 dark:text-white">Today</h2>
             <div className="mt-4 space-y-3">
               {['CSC 212 - Database Systems at 9:00 AM', 'MTH 203 - Linear Algebra at 12:00 PM', 'Submit software engineering assignment'].map(
                 (item) => (
-                  <div key={item} className="flex items-center gap-3 rounded-lg border border-gray-100 p-3">
-                    <CheckCircle2 className="text-emerald-600" size={18} aria-hidden="true" />
-                    <span className="text-sm font-medium text-gray-700">{item}</span>
+                  <div key={item} className="flex items-center gap-3 rounded-lg border border-gray-100 dark:border-slate-800 p-3 bg-gray-50/50 dark:bg-slate-800/40">
+                    <CheckCircle2 className="text-emerald-600 dark:text-emerald-400" size={18} aria-hidden="true" />
+                    <span className="text-sm font-medium text-gray-700 dark:text-slate-300">{item}</span>
                   </div>
                 ),
               )}
             </div>
           </div>
 
-          <div className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
-            <h2 className="text-lg font-bold">Academic Standing</h2>
-            <div className="mt-4 rounded-lg bg-primary-50 p-4">
+          <div className="rounded-lg border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+            <h2 className="text-lg font-bold text-gray-950 dark:text-white">Academic Standing</h2>
+            <div className="mt-4 rounded-lg bg-primary-50 dark:bg-primary-950/50 p-4 border border-primary-100 dark:border-primary-900">
               <div className="flex items-center gap-3">
-                <ShieldCheck className="text-primary-700" size={22} aria-hidden="true" />
+                <ShieldCheck className="text-primary-700 dark:text-primary-300" size={22} aria-hidden="true" />
                 <div>
-                  <p className="font-semibold text-primary-900">Good standing</p>
-                  <p className="mt-1 text-sm text-primary-800">You are cleared for this semester.</p>
+                  <p className="font-semibold text-primary-900 dark:text-primary-200">Good standing</p>
+                  <p className="mt-1 text-sm text-primary-800 dark:text-primary-300">You are cleared for this semester.</p>
                 </div>
               </div>
             </div>
           </div>
         </section>
-      </main>
-    </div>
+      </div>
+    </PortalLayout>
   );
 }
 
 function LecturerDashboard() {
-  const { user, logout } = useAuthStore();
-
   return (
-    <div className="min-h-screen bg-slate-50 text-gray-950">
-      <header className="border-b border-gray-200 bg-white px-4 py-4 sm:px-6 lg:px-8">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-medium text-primary-700">Lecturer Portal</p>
-            <h1 className="text-2xl font-bold">Welcome, {user?.displayName}</h1>
-          </div>
-          <button type="button" className="btn btn-secondary gap-2" onClick={logout}>
-            <LogOut size={18} aria-hidden="true" />
-            Logout
-          </button>
-        </div>
-      </header>
-
-      <main className="mx-auto space-y-6 px-4 py-6 sm:px-6 lg:max-w-7xl lg:px-8">
-        <nav className="flex gap-2 overflow-x-auto rounded-lg border border-gray-200 bg-white p-2 shadow-sm">
-          {lecturerNav.map((item) => {
-            const Icon = item.icon;
-
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${
-                  item.to === ROUTES.DASHBOARD
-                    ? 'bg-primary-50 text-primary-700'
-                    : 'text-gray-600 hover:bg-gray-50 hover:text-gray-950'
-                }`}
-              >
-                <Icon size={18} aria-hidden="true" />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-
+    <PortalLayout title="Lecturer Dashboard" subtitle="Lecturer Portal" navItems={lecturerNav}>
+      <div className="space-y-6">
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[
-            { label: 'Assigned Courses', value: '5', delta: 'This semester', icon: BookOpen, color: 'text-primary-700', bg: 'bg-primary-50' },
-            { label: 'Students', value: '286', delta: 'Across all classes', icon: Users, color: 'text-emerald-700', bg: 'bg-emerald-50' },
-            { label: 'Pending Grades', value: '2', delta: 'Course sheets', icon: ClipboardList, color: 'text-violet-700', bg: 'bg-violet-50' },
-            { label: 'Attendance Avg', value: '89%', delta: 'This week', icon: CheckCircle2, color: 'text-amber-700', bg: 'bg-amber-50' },
+            { label: 'Assigned Courses', value: '5', delta: 'This semester', icon: BookOpen, color: 'text-primary-700 dark:text-primary-300', bg: 'bg-primary-50 dark:bg-primary-900/30' },
+            { label: 'Students', value: '286', delta: 'Across all classes', icon: Users, color: 'text-emerald-700 dark:text-emerald-300', bg: 'bg-emerald-50 dark:bg-emerald-900/30' },
+            { label: 'Pending Grades', value: '2', delta: 'Course sheets', icon: ClipboardList, color: 'text-violet-700 dark:text-violet-300', bg: 'bg-violet-50 dark:bg-violet-900/30' },
+            { label: 'Attendance Avg', value: '89%', delta: 'This week', icon: CheckCircle2, color: 'text-amber-700 dark:text-amber-300', bg: 'bg-amber-50 dark:bg-amber-900/30' },
           ].map((stat) => (
             <LegacyStatCard key={stat.label} stat={stat} />
           ))}
         </section>
 
-        <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-bold">Teaching Work Queue</h2>
+        <section className="rounded-lg border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+          <h2 className="text-lg font-bold text-gray-950 dark:text-white">Teaching Work Queue</h2>
           <div className="mt-4 grid gap-3 md:grid-cols-3">
             {['Enter CSC 224 grades', 'Mark CSC 212 attendance', 'Upload database notes'].map((item) => (
               <Link
                 key={item}
                 to={ROUTES.LECTURER_COURSES}
-                className="rounded-lg border border-gray-200 p-4 text-sm font-semibold text-gray-700 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700"
+                className="rounded-lg border border-gray-200 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-800/50 p-4 text-sm font-semibold text-gray-700 dark:text-slate-200 hover:border-primary-300 dark:hover:border-primary-500 hover:bg-primary-50 dark:hover:bg-slate-800 hover:text-primary-700 dark:hover:text-primary-300 transition"
               >
                 {item}
               </Link>
             ))}
           </div>
         </section>
-      </main>
-    </div>
+      </div>
+    </PortalLayout>
   );
 }
 

@@ -53,36 +53,36 @@ export default function StudentPayFeesPage() {
   return (
     <PortalLayout title="Pay Fees" subtitle="Student Portal" navItems={studentNav}>
       <div className="space-y-6">
-        <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
-          <p className="text-sm font-semibold uppercase text-primary-700">Student Finance</p>
-          <h2 className="mt-1 text-2xl font-bold text-gray-950">Pay Fees</h2>
-          <p className="mt-2 text-sm text-gray-600">
+        <section className="rounded-lg border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+          <p className="text-sm font-semibold uppercase text-primary-700 dark:text-primary-400">Student Finance</p>
+          <h2 className="mt-1 text-2xl font-bold text-gray-950 dark:text-white">Pay Fees</h2>
+          <p className="mt-2 text-sm text-gray-600 dark:text-slate-400">
             Pay outstanding school fees with Remita using card, bank transfer, USSD, or bank branch payment.
           </p>
         </section>
 
         <section className="grid gap-4 md:grid-cols-3">
-          <div className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
-            <p className="text-sm font-medium text-gray-500">Outstanding Fees</p>
-            <p className="mt-2 text-3xl font-bold text-gray-950">NGN {outstanding.toLocaleString()}</p>
+          <div className="rounded-lg border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+            <p className="text-sm font-medium text-gray-500 dark:text-slate-400">Outstanding Fees</p>
+            <p className="mt-2 text-3xl font-bold text-gray-950 dark:text-white">NGN {outstanding.toLocaleString()}</p>
           </div>
-          <div className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
-            <p className="text-sm font-medium text-gray-500">Invoices</p>
-            <p className="mt-2 text-3xl font-bold text-gray-950">{invoices.length}</p>
+          <div className="rounded-lg border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+            <p className="text-sm font-medium text-gray-500 dark:text-slate-400">Invoices</p>
+            <p className="mt-2 text-3xl font-bold text-gray-950 dark:text-white">{invoices.length}</p>
           </div>
-          <div className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
-            <p className="text-sm font-medium text-gray-500">Paid Receipts</p>
-            <p className="mt-2 text-3xl font-bold text-gray-950">{invoices.filter((invoice) => invoice.status === 'Paid').length}</p>
+          <div className="rounded-lg border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+            <p className="text-sm font-medium text-gray-500 dark:text-slate-400">Paid Receipts</p>
+            <p className="mt-2 text-3xl font-bold text-gray-950 dark:text-white">{invoices.filter((invoice) => invoice.status === 'Paid').length}</p>
           </div>
         </section>
 
-        <section className="rounded-lg border border-gray-200 bg-white shadow-sm">
-          <div className="border-b border-gray-200 p-5">
-            <h3 className="text-lg font-bold text-gray-950">Outstanding Fees and Payment History</h3>
+        <section className="rounded-lg border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+          <div className="border-b border-gray-200 dark:border-slate-800 p-5">
+            <h3 className="text-lg font-bold text-gray-950 dark:text-white">Outstanding Fees and Payment History</h3>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[860px] text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-500">
+              <thead className="bg-gray-50 dark:bg-slate-800/50 text-xs uppercase text-gray-500 dark:text-slate-400">
                 <tr>
                   <th className="px-5 py-3">Invoice</th>
                   <th className="px-5 py-3">Fee Type</th>
@@ -93,22 +93,22 @@ export default function StudentPayFeesPage() {
                   <th className="px-5 py-3">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
                 {loading ? (
                   <tr>
-                    <td className="px-5 py-8 text-center text-gray-500" colSpan={7}>
+                    <td className="px-5 py-8 text-center text-gray-500 dark:text-slate-400" colSpan={7}>
                       Loading invoices...
                     </td>
                   </tr>
                 ) : (
                   invoices.map((invoice) => (
                     <tr key={invoice.id}>
-                      <td className="px-5 py-4 font-semibold text-gray-950">{invoice.invoiceNumber}</td>
-                      <td className="px-5 py-4">{invoice.feeType}</td>
-                      <td className="px-5 py-4">{invoice.rrr ?? 'Pending'}</td>
-                      <td className="px-5 py-4">NGN {invoice.amount.toLocaleString()}</td>
-                      <td className="px-5 py-4">NGN {invoice.amountPaid.toLocaleString()}</td>
-                      <td className="px-5 py-4">{invoice.status}</td>
+                      <td className="px-5 py-4 font-semibold text-gray-950 dark:text-white">{invoice.invoiceNumber}</td>
+                      <td className="px-5 py-4 text-gray-700 dark:text-slate-300">{invoice.feeType}</td>
+                      <td className="px-5 py-4 text-gray-700 dark:text-slate-300">{invoice.rrr ?? 'Pending'}</td>
+                      <td className="px-5 py-4 text-gray-700 dark:text-slate-300">NGN {invoice.amount.toLocaleString()}</td>
+                      <td className="px-5 py-4 text-gray-700 dark:text-slate-300">NGN {invoice.amountPaid.toLocaleString()}</td>
+                      <td className="px-5 py-4 text-gray-700 dark:text-slate-300">{invoice.status}</td>
                       <td className="px-5 py-4">
                         <div className="flex gap-2">
                           <button type="button" className="btn btn-primary gap-2 px-3 py-2" disabled={invoice.status === 'Paid'} onClick={() => handlePay(invoice)}>

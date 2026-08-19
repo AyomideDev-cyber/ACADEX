@@ -65,6 +65,190 @@ function requireSignedIn(context: { auth?: { uid: string; token: admin.auth.Deco
   }
 }
 
+async function getCallerRole(uid?: string) {
+  if (!uid) {
+    throw new HttpsError('unauthenticated', 'Sign in is required.');
+  }
+
+  const userDoc = await db.collection('users').doc(uid).get();
+  return String(userDoc.data()?.role ?? '');
+}
+
+async function requirePortalAdmin(uid?: string) {
+  const role = await getCallerRole(uid);
+  if (!['admin', 'super_admin'].includes(role)) {
+    throw new HttpsError('permission-denied', 'Admin access is required.');
+  }
+  return role;
+}
+
+async function writeAudit(actorId: string, action: string, target: string, details: string) {
+  await db.collection('auditLogs').add({
+    actorId,
+    action,
+    target,
+    details,
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+  });
+}
+
+interface PortalUserInput {
+  displayName: string;
+  email: string;
+  role: 'admin' | 'lecturer' | 'student';
+  phone?: string;
+  department?: string;
+  faculty?: string;
+}
+
+export const createPortalUser = onCall(async (request) => {
+  const callerRole = await requirePortalAdmin(request.auth?.uid);
+  const data = request.data as PortalUserInput;
+
+  if (!data.displayName || !data.email || !data.role) {
+    throw new HttpsError('invalid-argument', 'Name, email, and role are required.');
+  }
+
+  if (data.role === 'admin' && callerRole !== 'super_admin') {
+    throw new HttpsError('permission-denied', 'Only super admins can create admins.');
+  }
+
+  const tempPassword = `Tmp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}Aa1!`;
+  const userRecord = await admin.auth().createUser({
+    email: data.email,
+    displayName: data.displayName,
+    password: tempPassword,
+    emailVerified: false,
+    disabled: false,
+  });
+
+  await admin.auth().setCustomUserClaims(userRecord.uid, { role: data.role });
+
+  await db.collection('users').doc(userRecord.uid).set({
+    uid: userRecord.uid,
+    email: data.email,
+    displayName: data.displayName,
+    role: data.role,
+    phone: data.phone ?? '',
+    department: data.department ?? '',
+    faculty: data.faculty ?? '',
+    status: 'active',
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    createdBy: request.auth?.uid,
+  });
+
+  if (data.role === 'student') {
+    await db.collection('students').doc(userRecord.uid).set(
+      {
+        userId: userRecord.uid,
+        email: data.email,
+        firstName: data.displayName.split(' ')[0] ?? data.displayName,
+        lastName: data.displayName.split(' ').slice(1).join(' '),
+        phone: data.phone ?? '',
+        department: data.department ?? '',
+        faculty: data.faculty ?? '',
+        registrationStatus: 'Pending',
+        dateCreated: new Date().toISOString(),
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      },
+      { merge: true },
+    );
+  }
+
+  if (data.role === 'lecturer') {
+    await db.collection('lecturers').doc(userRecord.uid).set(
+      {
+        userId: userRecord.uid,
+        email: data.email,
+        firstName: data.displayName.split(' ')[0] ?? data.displayName,
+        lastName: data.displayName.split(' ').slice(1).join(' '),
+        phone: data.phone ?? '',
+        department: data.department ?? '',
+        faculty: data.faculty ?? '',
+        courseIds: [],
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      },
+      { merge: true },
+    );
+  }
+
+  const resetLink = await admin.auth().generatePasswordResetLink(data.email);
+  await writeAudit(request.auth!.uid, 'create_user', userRecord.uid, `Created ${data.role} account for ${data.email}.`);
+
+  return { uid: userRecord.uid, resetLink };
+});
+
+export const setPortalUserStatus = onCall(async (request) => {
+  const callerRole = await requirePortalAdmin(request.auth?.uid);
+  const { uid, status } = request.data as { uid?: string; status?: 'active' | 'suspended' | 'inactive' };
+
+  if (!uid || !status) {
+    throw new HttpsError('invalid-argument', 'User ID and status are required.');
+  }
+
+  const target = await db.collection('users').doc(uid).get();
+  const targetRole = String(target.data()?.role ?? '');
+  if (targetRole === 'super_admin' || (targetRole === 'admin' && callerRole !== 'super_admin')) {
+    throw new HttpsError('permission-denied', 'You cannot change this account status.');
+  }
+
+  await admin.auth().updateUser(uid, { disabled: status !== 'active' });
+  await db.collection('users').doc(uid).update({
+    status,
+    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+  });
+  await writeAudit(request.auth!.uid, 'set_user_status', uid, `Changed user status to ${status}.`);
+  return { ok: true };
+});
+
+export const deletePortalUser = onCall(async (request) => {
+  const callerRole = await requirePortalAdmin(request.auth?.uid);
+  const { uid } = request.data as { uid?: string };
+
+  if (!uid) {
+    throw new HttpsError('invalid-argument', 'User ID is required.');
+  }
+
+  const target = await db.collection('users').doc(uid).get();
+  const targetRole = String(target.data()?.role ?? '');
+  if (targetRole === 'super_admin' || (targetRole === 'admin' && callerRole !== 'super_admin')) {
+    throw new HttpsError('permission-denied', 'You cannot delete this account.');
+  }
+
+  await admin.auth().deleteUser(uid);
+  await db.collection('users').doc(uid).delete();
+  await writeAudit(request.auth!.uid, 'delete_user', uid, 'Deleted portal user account.');
+  return { ok: true };
+});
+
+export const generatePortalUserPasswordReset = onCall(async (request) => {
+  const callerRole = await requirePortalAdmin(request.auth?.uid);
+  const { uid } = request.data as { uid?: string };
+  if (!uid) {
+    throw new HttpsError('invalid-argument', 'User ID is required.');
+  }
+
+  const target = await db.collection('users').doc(uid).get();
+  const targetData = target.data();
+  const targetRole = String(targetData?.role ?? '');
+  const email = String(targetData?.email ?? '');
+
+  if (!email) {
+    throw new HttpsError('not-found', 'Target user email was not found.');
+  }
+
+  if (targetRole === 'super_admin' || (targetRole === 'admin' && callerRole !== 'super_admin')) {
+    throw new HttpsError('permission-denied', 'You cannot reset this account.');
+  }
+
+  const resetLink = await admin.auth().generatePasswordResetLink(email);
+  await writeAudit(request.auth!.uid, 'password_reset_link', uid, 'Generated password reset link.');
+  return { resetLink };
+});
+
 function invoiceNumber(): string {
   return `INV-${Date.now()}`;
 }

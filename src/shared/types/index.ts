@@ -12,6 +12,8 @@ export interface User {
   role: UserRole;
   avatar?: string;
   phone?: string;
+  department?: string;
+  faculty?: string;
   createdAt: Date;
   updatedAt: Date;
   lastLogin?: Date;
